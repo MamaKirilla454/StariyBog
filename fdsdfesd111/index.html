@@ -1,0 +1,622 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Бесконечное Лето: Topson Edition</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            font-family: Georgia, serif;
+            overflow: hidden;
+            color: white;
+        }
+
+        #game {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #111;
+        }
+
+        .background {
+            position: absolute;
+            inset: 0;
+            background-image: url("image-1024.png");
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+        }
+
+        .character {
+            position: absolute;
+            bottom: 12%;
+            height: 78%;
+            width: 48%;
+            max-width: 48%;
+            object-fit: contain;
+            object-position: bottom;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease,
+                        transform 0.6s ease;
+        }
+
+        .character.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #none {
+            left: 2%;
+            scale: 0.8;
+            transform-origin: bottom center;
+        }
+
+        #oldgod {
+            right: 2%;
+            scale: 0.8;
+            transform-origin: bottom center;
+        }
+
+        .dialogue {
+            position: absolute;
+            bottom: 2%;
+            left: 5%;
+            width: 90%;
+            min-height: 16%;
+            max-height: 48%;
+            padding: 18px 22px 35px;
+            background: rgba(0, 0, 0, 0.82);
+            border: 1px solid rgba(180, 190, 140, 0.65);
+            border-radius: 5px;
+            cursor: pointer;
+            overflow-y: auto;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .dialogue-name {
+            color: #b4d58a;
+            font-size: 17px;
+            margin-bottom: 8px;
+        }
+
+        .dialogue-text {
+            font-size: 19px;
+            line-height: 1.5;
+        }
+
+        .hint {
+            text-align: right;
+            margin-top: 12px;
+            font-size: 11px;
+            color: #aaa;
+        }
+
+        #voiceStatus {
+            font-size: 12px;
+            color: #ff9999;
+            margin-top: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        #start {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.75);
+        }
+
+        #start h1 {
+            font-size: clamp(30px, 5vw, 55px);
+            text-align: center;
+            color: #d3e4b0;
+            text-shadow: 0 0 20px #78945d;
+            margin-bottom: 20px;
+        }
+
+        #start button {
+            padding: 15px 50px;
+            background: #526d49;
+            color: white;
+            border: 1px solid #c0d6a4;
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        #start button:hover {
+            background: #779b65;
+            transform: scale(1.05);
+        }
+
+        .fan-note {
+            margin-top: 16px;
+            color: #aaa;
+            font-size: 13px;
+            text-align: center;
+            padding: 0 16px;
+        }
+
+        .fade {
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 600px) {
+
+            .character {
+                height: 58%;
+                width: 55%;
+                max-width: 55%;
+                bottom: 19%;
+            }
+
+            .dialogue {
+                min-height: 22%;
+                bottom: 1%;
+            }
+
+            .dialogue-text {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game">
+
+        <div class="background"></div>
+
+        <img src="Nix.png"
+             class="character"
+             id="none">
+
+        <img src="image-removebg-preview.png"
+             class="character"
+             id="oldgod">
+
+        <div class="dialogue" id="dialogue">
+
+            <div class="dialogue-name" id="speaker">
+                ...
+            </div>
+
+            <div class="dialogue-text" id="text">
+                ...
+            </div>
+
+            <div id="voiceStatus"></div>
+
+            <div class="hint">
+                Натисни, щоб продовжити ▼
+            </div>
+
+        </div>
+
+        <div id="start">
+
+            <h1>
+                НЕСКІНЧЕННЕ ЛІТО
+                <br>
+                TOPSON EDITION
+            </h1>
+
+            <button onclick="startGame()">
+                ПОЧАТИ ГРУ
+            </button>
+
+            <p class="fan-note">
+                Фанатська візуальна новела.
+                Інсценований діалог із синтезованою озвучкою.
+            </p>
+
+        </div>
+
+    </div>
+
+    <script>
+
+        // ========================================
+        // ВСЕ РЕПЛИКИ И АУДИОФАЙЛЫ
+        // ========================================
+
+        const scenes = [
+
+            {
+                character: "none",
+                speaker: "NIX",
+                text: "Привіт! Розкажи трохи про себе. Звідки ти родом і як почалася твоя історія?",
+                audio: "./audio/001_nix.mp3",
+                next: 1
+            },
+
+            {
+                character: "oldgod",
+                speaker: "Старий Бог",
+                text: "Привіт! Мене звати Владислав Левенець. Я народився 7 серпня 1999 року в місті Кривий Ріг. Мій нікнейм «Старий Бог» з’явився не випадково — його колись придумав мій батько, і з часом він став невід’ємною частиною мого образу в інтернеті.",
+                audio: "./audio/006_old_god.mp3",
+                next: 2
+            },
+
+            {
+                character: "none",
+                speaker: "NIX",
+                text: "А як ти взагалі познайомився з Dota 2?",
+                audio: "./audio/002_nix.mp3",
+                next: 3
+            },
+
+            {
+                character: "oldgod",
+                speaker: "Старий Бог",
+                text: "Усе почалося приблизно у 2012 році. До цього я грав у World of Tanks, але згодом мені захотілося спробувати щось нове. Так я відкрив для себе Dota 2. Спочатку це було звичайне захоплення, але з часом гра перетворилася на щось набагато більше.",
+                audio: "./audio/005_old_god.mp3",
+                next: 4
+            },
+
+            {
+                character: "none",
+                speaker: "NIX",
+                text: "Коли ти вирішив почати стримити?",
+                audio: "./audio/003_nix.mp3",
+                next: 5
+            },
+
+            {
+                character: "oldgod",
+                speaker: "Старий Бог",
+                text: "Стримити я почав у 2018 році. Спочатку це було просто хобі, можливість ділитися своїм ігровим досвідом та спілкуватися з людьми. Але поступово аудиторія почала зростати, і мене стали впізнавати серед гравців Dota 2.",
+                audio: "./audio/004_old_god.mp3",
+                next: 6
+            },
+
+            {
+                character: "none",
+                speaker: "NIX",
+                text: "Чим ти найбільше запам’ятався глядачам?",
+                audio: "./audio/004_nix.mp3",
+                next: 7
+            },
+
+            {
+                character: "oldgod",
+                speaker: "Старий Бог",
+                text: "Напевно, своєю грою на мідлейні. Я багато грав на незвичайних для інших героях, особливо на Io та Tinker. Завдяки великій кількості матчів, високому MMR та власному стилю гри я поступово здобув популярність у спільноті.",
+                audio: "./audio/003_old_god.mp3",
+                next: 8
+            },
+
+            {
+                character: "none",
+                speaker: "NIX",
+                text: "Чи очікував ти, що звичайне захоплення грою переросте у таку популярність?",
+                audio: "./audio/005_nix.mp3",
+                next: 9
+            },
+
+            {
+                character: "oldgod",
+                speaker: "Старий Бог",
+                text: "Чесно кажучи, ні. Я просто займався тим, що мені подобалося. Думаю, головне — не боятися розвиватися, експериментувати та залишатися собою.",
+                audio: "./audio/002_old_god.mp3",
+                next: 10
+            },
+
+            {
+                character: "none",
+                speaker: "NIX",
+                text: "Що б ти порадив людям, які тільки починають свій шлях у Dota 2?",
+                audio: "./audio/006_nix.mp3",
+                next: 11
+            },
+
+            {
+                character: "oldgod",
+                speaker: "Старий Бог",
+                text: "Не здавайтеся після поразок, аналізуйте власні помилки та постійно вдосконалюйтеся. І найголовніше — отримуйте задоволення від гри, адже саме з цього все починається.",
+                audio: "./audio/001_old_god.mp3",
+                next: 0
+            }
+
+        ];
+
+
+        // ========================================
+        // ПЕРЕМЕННЫЕ
+        // ========================================
+
+        let currentScene = 0;
+        let isStarted = false;
+        let voice = null;
+        let spriteTimer = null;
+        let advanceTimer = null;
+
+        // false — ручное переключение
+        // true — автоматическое переключение
+
+        const AUTO_MODE = false;
+
+        const dialogue = document.getElementById("dialogue");
+        const speaker = document.getElementById("speaker");
+        const text = document.getElementById("text");
+        const voiceStatus = document.getElementById("voiceStatus");
+
+        const sprites = {
+            none: document.getElementById("none"),
+            oldgod: document.getElementById("oldgod")
+        };
+
+
+        // ========================================
+        // ОСТАНОВКА ПРЕДЫДУЩЕЙ РЕПЛИКИ
+        // ========================================
+
+        function stopVoice() {
+
+            clearTimeout(advanceTimer);
+
+            if (voice !== null) {
+
+                voice.onended = null;
+                voice.onerror = null;
+
+                voice.pause();
+
+                voice = null;
+            }
+        }
+
+
+        // ========================================
+        // ВОСПРОИЗВЕДЕНИЕ АУДИО
+        // ========================================
+
+        function playVoice(audioFile) {
+
+            stopVoice();
+
+            voiceStatus.textContent = "";
+
+            const clip = new Audio();
+
+            voice = clip;
+
+            clip.volume = 1;
+            clip.preload = "auto";
+
+            clip.onerror = function () {
+
+                if (voice !== clip) return;
+
+                const errorCode = clip.error
+                    ? clip.error.code
+                    : 0;
+
+                voiceStatus.textContent =
+                    "Помилка аудіо: " + audioFile +
+                    " | Код: " + errorCode;
+
+                console.error(
+                    "Ошибка аудио:",
+                    clip.src,
+                    clip.error
+                );
+            };
+
+            clip.onended = function () {
+
+                if (voice === clip && AUTO_MODE) {
+
+                    advanceTimer = setTimeout(
+                        nextScene,
+                        500
+                    );
+                }
+            };
+
+            clip.src = audioFile;
+
+            console.log(
+                "Загрузка аудио:",
+                clip.src
+            );
+
+            clip.play().then(() => {
+
+                if (voice !== clip) return;
+
+                voiceStatus.textContent = "";
+
+                console.log(
+                    "Аудио воспроизводится:",
+                    audioFile
+                );
+
+            }).catch(error => {
+
+                if (voice !== clip) return;
+
+                if (error.name === "NotAllowedError") {
+
+                    voiceStatus.textContent =
+                        "Натисни R для запуску озвучення.";
+
+                } else if (!voiceStatus.textContent) {
+
+                    voiceStatus.textContent =
+                        "Не вдалося відтворити: " +
+                        audioFile;
+                }
+
+                console.error(
+                    "Ошибка воспроизведения:",
+                    error
+                );
+
+            });
+        }
+
+
+        // ========================================
+        // ЗАПУСК ИГРЫ
+        // ========================================
+
+       function startGame() {
+
+    if (isStarted) return;
+
+    isStarted = true;
+
+    showScene(0);
+
+    document.getElementById("start")
+        .style.display = "none";
+
+    document.activeElement.blur();
+       }
+
+        // ========================================
+        // СЛЕДУЮЩАЯ РЕПЛИКА
+        // ========================================
+
+        function nextScene() {
+
+            if (!isStarted) return;
+
+            showScene(
+                scenes[currentScene].next
+            );
+        }
+
+
+        // ========================================
+        // ОТОБРАЖЕНИЕ СЦЕНЫ
+        // ========================================
+
+        function showScene(index) {
+
+            const scene = scenes[index];
+
+            if (!scene) return;
+
+            currentScene = index;
+
+            // Скрываем персонажей
+
+            Object.values(sprites).forEach(img => {
+
+                img.classList.remove("show");
+
+            });
+
+            clearTimeout(spriteTimer);
+
+            // Показываем говорящего персонажа
+
+            spriteTimer = setTimeout(() => {
+
+                const sprite = sprites[scene.character];
+
+                if (sprite) {
+
+                    sprite.classList.add("show");
+
+                }
+
+            }, 150);
+
+            // Выводим имя и текст
+
+            speaker.textContent = scene.speaker;
+
+            text.textContent = scene.text;
+
+            dialogue.scrollTop = 0;
+
+            // Анимация появления
+
+            dialogue.classList.remove("fade");
+
+            void dialogue.offsetWidth;
+
+            dialogue.classList.add("fade");
+
+            // Запускаем нужную озвучку
+
+            playVoice(scene.audio);
+        }
+
+
+        // ========================================
+        // УПРАВЛЕНИЕ МЫШКОЙ
+        // ========================================
+
+        dialogue.addEventListener("click", () => {
+
+            nextScene();
+
+        });
+
+
+        // ========================================
+        // УПРАВЛЕНИЕ КЛАВИАТУРОЙ
+        // ========================================
+
+        document.addEventListener("keydown", event => {
+
+            if (!isStarted || event.repeat) return;
+
+            // Пробел — следующая реплика
+
+            if (event.code === "Space") {
+
+                event.preventDefault();
+
+                nextScene();
+
+            }
+
+            // R — повторить озвучку
+
+            if (event.code === "KeyR") {
+
+                playVoice(
+                    scenes[currentScene].audio
+                );
+
+            }
+
+        });
+
+    </script>
+
+</body>
+
+</html>
